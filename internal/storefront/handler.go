@@ -2,10 +2,8 @@ package storefront
 
 import (
 	"fmt"
-	"html/template"
 	"net/http"
 	"strings"
-
 	"github.com/bootdotdev/learn-web-security/internal/accounts"
 	"github.com/bootdotdev/learn-web-security/internal/auth/sessions"
 	"github.com/bootdotdev/learn-web-security/internal/httpx"
@@ -57,7 +55,6 @@ type currentUserView struct {
 
 type reviewView struct {
 	Review
-	BodyHTML template.HTML
 	CanEdit  bool
 }
 
@@ -244,7 +241,7 @@ func makeReviewViews(reviews []Review, current *currentUserView) []reviewView {
 	for _, review := range reviews {
 		viewReviews = append(viewReviews, reviewView{
 			Review:   review,
-			BodyHTML: template.HTML(review.Body), // Intentionally unsafe starter behavior for the XSS lesson.
+		//	BodyHTML: review.Body, // Intentionally unsafe starter behavior for the XSS lesson.
 			CanEdit:  current != nil && current.ID == review.UserID,
 		})
 	}
