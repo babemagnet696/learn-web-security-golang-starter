@@ -9,6 +9,7 @@ import (
 	"math"
 	"net"
 	"net/http"
+	"net/url"
 	"slices"
 	"strconv"
 	"strings"
@@ -83,6 +84,39 @@ func recoverPanics(logger *logging.Logger, renderer *templates.Renderer) middlew
 			}()
 			next.ServeHTTP(responseWriter, request)
 		})
+	}
+}
+
+func checkOriginFromRequest(appOrigin string, renderer *templates.Renderer) middleware {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(responseWriter http.ResponseWriter, request *http.Request) {
+			if request.Method != http.MethodPost {
+				next.ServeHTTP(responseWriter, request)
+				return
+				}
+			origin := request.Header.Get("Origin")
+			if origin == "" {
+				referer := request.Header.Get("Referer")
+				refererURL, err := url.Parse(referer)
+				if err != nil || refererURL.Scheme == "" || refererURL.Host == "" {
+					respondWithForbidden(responseWriter, renderer)
+					return
+				}
+				referer = fmt.Sprintf("%s://%s", refererURL.Scheme, refererURL.Host)
+				origin = referer
+			}
+			if origin != appOrigin {
+				respondWithForbidden(responseWriter, renderer)
+				return
+			}
+			next.ServeHTTP(responseWriter, request)
+		})
+	}
+}
+
+func respondWithForbidden(responseWriter http.ResponseWriter, renderer *templates.Renderer) {
+	if err := httpx.RespondWithErrorPage(responseWriter, renderer, http.StatusForbidden, "Forbidden", ""); err != nil {
+		http.Error(responseWriter, http.StatusText(http.StatusInternalServerError), http.StatusInternalServerError)
 	}
 }
 
