@@ -30,35 +30,43 @@ func applyMiddleware(handler http.Handler, middlewareChain ...middleware) http.H
 	return handler
 }
 
-func noSniff(next http.Handler) http.Handler {
+// func permissiveCORS(next http.Handler) http.Handler {
+// 	return http.HandlerFunc(func(responseWriter http.ResponseWriter, request *http.Request) {
+// 		if origin := request.Header.Get("Origin"); origin != "" {
+// 			responseWriter.Header().Set("Access-Control-Allow-Origin", origin)
+// 			responseWriter.Header().Set("Access-Control-Allow-Credentials", "true")
+// 			responseWriter.Header().Set("Vary", "Origin")
+// 		}
+// 		if request.Method == http.MethodOptions {
+// 			responseWriter.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
+// 			responseWriter.Header().Set("Access-Control-Allow-Headers", request.Header.Get("Access-Control-Request-Headers"))
+// 			responseWriter.WriteHeader(http.StatusNoContent)
+// 			return
+// 		}
+// 		next.ServeHTTP(responseWriter, request)
+// 	})
+// }
+
+func securityHeaders(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		nonce := httpx.CSPNonce(r.Context())
+		csp := fmt.Sprintf("default-src 'self'; script-src 'self' 'nonce-%s'; frame-ancestors 'self'; style-src 'self'; img-src 'self' data:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'", nonce)
+		w.Header().Set("Content-Security-Policy", csp)
+		w.Header().Set("X-Frame-Options", "SAMEORIGIN")
 		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("X-DNS-Prefetch-Control", "off")
+		w.Header().Set("X-Download-Options", "noopen")
+		w.Header().Set("X-Permitted-Cross-Domain-Policies", "none")
+		w.Header().Set("X-XSS-Protection", "0")
+		w.Header().Set("Cross-Origin-Opener-Policy", "same-origin")
+		w.Header().Set("Cross-Origin-Resource-Policy", "same-origin")
+		w.Header().Set("Origin-Agent-Cluster", "?1")
+		w.Header().Set("Referrer-Policy", "strict-origin-when-cross-origin")
+		path := r.URL.Path
+		if path == "/shipping-widget.css" || path == "/shipping-widget.js" {
+			w.Header().Set("Cross-Origin-Resource-Policy", "cross-origin")
+		}
 		next.ServeHTTP(w, r)
-	})
-}
-
-func permissiveCORS(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(responseWriter http.ResponseWriter, request *http.Request) {
-		if origin := request.Header.Get("Origin"); origin != "" {
-			responseWriter.Header().Set("Access-Control-Allow-Origin", origin)
-			responseWriter.Header().Set("Access-Control-Allow-Credentials", "true")
-			responseWriter.Header().Set("Vary", "Origin")
-		}
-		if request.Method == http.MethodOptions {
-			responseWriter.Header().Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
-			responseWriter.Header().Set("Access-Control-Allow-Headers", request.Header.Get("Access-Control-Request-Headers"))
-			responseWriter.WriteHeader(http.StatusNoContent)
-			return
-		}
-		next.ServeHTTP(responseWriter, request)
-	})
-}
-
-func addCSPHeader(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(responseWriter http.ResponseWriter, request *http.Request) {
-		csp := "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
-		responseWriter.Header().Add("Content-Security-Policy", csp)
-		next.ServeHTTP(responseWriter, request)
 	})
 }
 
@@ -101,7 +109,7 @@ func checkOriginFromRequest(appOrigin string, renderer *templates.Renderer) midd
 			if request.Method != http.MethodPost {
 				next.ServeHTTP(responseWriter, request)
 				return
-				}
+			}
 			origin := request.Header.Get("Origin")
 			if origin == "" {
 				referer := request.Header.Get("Referer")
