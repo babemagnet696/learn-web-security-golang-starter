@@ -1,13 +1,13 @@
 package uploads
 
 import (
-	"fmt"
-	"strconv"
-	"time"
 	"crypto/hmac"
 	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/hex"
+	"fmt"
+	"strconv"
+	"time"
 )
 
 const signedDownloadTTL = 5 * time.Minute

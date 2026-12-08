@@ -66,12 +66,12 @@ func ExtractTaxDocumentArchive(encryptionKeyring Keyring, contents []byte, extra
 	importDirectory := filepath.Join(extractionDirectory, identifier.String())
 	plannedEntries := make([]plannedArchiveEntry, 0, len(archiveReader.File))
 	for _, entry := range archiveReader.File {
-		
+
 		entryDestination := filepath.Join(importDirectory, entry.Name)
 		if !isInsideDirectory(importDirectory, entryDestination) ||
 			filepath.IsAbs(entry.Name) ||
 			strings.Contains(entry.Name, `\`) ||
-			entry.Mode() & os.ModeSymlink != 0 {
+			entry.Mode()&os.ModeSymlink != 0 {
 			return ExtractedTaxDocumentArchive{}, &ArchiveImportError{Message: "Unsafe import", StatusCode: 400}
 		}
 		if isIgnoredArchiveEntry(entry.Name) {

@@ -6,8 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"uuid"
 	"path/filepath"
+	"uuid"
 )
 
 type Keyring interface {
@@ -22,7 +22,7 @@ type StoredDocument struct {
 
 func StoreDocument(contents []byte, uploadDirectory string, encryptionKeyring Keyring) (StoredDocument, bool, error) {
 	contentType, extension, valid := detectDocumentType(contents)
-	if !valid  {
+	if !valid {
 		return StoredDocument{}, false, nil
 	}
 	storedContents, encrypted, err := encryptDocument(contents, encryptionKeyring)

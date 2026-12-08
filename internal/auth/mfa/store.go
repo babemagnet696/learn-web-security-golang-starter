@@ -136,7 +136,7 @@ func (store *Store) VerifyAndConsume(ctx context.Context, userID int64, code, se
 	timestep := now.Unix() / totpPeriodSeconds
 	result, err := store.queries.ConsumeTOTPStep(ctx, dbgen.ConsumeTOTPStepParams{
 		TimeStep: &timestep,
-		UserID: userID,
+		UserID:   userID,
 	})
 	if err != nil {
 		return false, err
@@ -298,7 +298,7 @@ func (store *Store) DeleteChallenge(ctx context.Context, token string) error {
 func (store *Store) ConsumeBackupCode(ctx context.Context, userID int64, code string) (bool, error) {
 	var count int64
 	rows, err := store.queries.ConsumeTOTPBackupCode(ctx, dbgen.ConsumeTOTPBackupCodeParams{
-		UserID: userID,
+		UserID:   userID,
 		CodeHash: hashToken(code),
 	})
 	if err != nil {

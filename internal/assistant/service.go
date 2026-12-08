@@ -3,8 +3,8 @@ package assistant
 import (
 	"context"
 	"regexp"
-	"strconv"
 	"slices"
+	"strconv"
 
 	"github.com/bootdotdev/learn-web-security/internal/httpx"
 	"github.com/bootdotdev/learn-web-security/internal/orders"
